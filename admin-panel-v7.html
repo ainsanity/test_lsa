@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LSA Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0a0c12;--surface:#13161f;--surface2:#1c2030;--surface3:#252a3a;
+  --border:#2a2f42;--border2:#363d56;
+  --accent:#6366f1;--accent2:#8b5cf6;--accent3:#06b6d4;
+  --green:#10b981;--orange:#f59e0b;--red:#ef4444;--purple:#a855f7;--pink:#ec4899;
+  --text:#f1f5f9;--muted:#94a3b8;--muted2:#475569;
+  --tn:#6366f1;--kl:#10b981;--ka:#f59e0b;
+  --radius:12px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 10% 0%,rgba(99,102,241,0.08) 0%,transparent 50%),radial-gradient(ellipse at 90% 100%,rgba(139,92,246,0.06) 0%,transparent 50%);pointer-events:none;z-index:0;}
+
+/* LOGIN */
+.login-overlay{position:fixed;inset:0;background:#0a0c12;display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px;}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:44px 36px;width:100%;max-width:400px;box-shadow:0 32px 80px rgba(0,0,0,0.6);position:relative;overflow:hidden;}
+.login-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--pink));}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:6px;}
+.login-logo-icon{width:44px;height:44px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:18px;color:#fff;letter-spacing:1px;}
+.login-logo-text{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.login-sub{font-size:13px;color:var(--muted);margin-bottom:28px;}
+.role-tabs{display:flex;gap:4px;background:var(--surface2);border-radius:10px;padding:4px;margin-bottom:20px;}
+.role-tab{flex:1;padding:8px;text-align:center;border:none;background:transparent;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;border-radius:7px;transition:all 0.2s;}
+.role-tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 2px 10px rgba(99,102,241,0.35);}
+.lf{margin-bottom:14px;}
+.lf label{display:block;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:5px;}
+.lf input,.lf select{width:100%;border:1.5px solid var(--border);border-radius:9px;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;padding:11px 13px;outline:none;background:var(--surface2);color:var(--text);transition:border-color 0.2s,box-shadow 0.2s;-webkit-appearance:none;}
+.lf input:focus,.lf select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,0.12);}
+.lf select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2394a3b8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;cursor:pointer;}
+.lf select option{background:var(--surface2);}
+.login-btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:10px;color:#fff;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;cursor:pointer;transition:all 0.2s;box-shadow:0 4px 16px rgba(99,102,241,0.35);margin-top:6px;}
+.login-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(99,102,241,0.45);}
+.login-err{color:var(--red);font-size:12px;margin-top:8px;display:none;padding:8px 12px;background:rgba(239,68,68,0.1);border-radius:7px;border:1px solid rgba(239,68,68,0.2);}
+
+/* APP */
+.app{display:none;position:relative;z-index:1;}
+
+/* SIDEBAR */
+.layout{display:flex;min-height:100vh;}
+.sidebar{
+  width:220px;flex-shrink:0;
+  background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+.sb-logo{padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+.sb-logo-row{display:flex;align-items:center;gap:10px;}
+.sb-logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:13px;color:#fff;flex-shrink:0;}
+.sb-logo-text{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:1.5px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.sb-role{font-size:10px;color:var(--muted);margin-top:6px;display:flex;align-items:center;gap:6px;}
+.sb-role-badge{padding:2px 8px;border-radius:20px;font-size:9px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;}
+.badge-admin{background:rgba(99,102,241,0.2);color:var(--accent);border:1px solid rgba(99,102,241,0.3);}
+.badge-supervisor{background:rgba(16,185,129,0.15);color:var(--green);border:1px solid rgba(16,185,129,0.25);}
+.sb-nav{padding:12px 10px;flex:1;}
+.nav-section{font-size:9px;font-weight:800;color:var(--muted2);letter-spacing:1.5px;text-transform:uppercase;padding:8px 8px 4px;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 10px;border-radius:9px;
+  cursor:pointer;margin-bottom:2px;
+  font-size:13px;font-weight:600;color:var(--muted);
+  transition:all 0.15s;border:1px solid transparent;
+}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:rgba(99,102,241,0.12);color:var(--accent);border-color:rgba(99,102,241,0.2);}
+.nav-item .ni{font-size:16px;width:20px;text-align:center;flex-shrink:0;}
+.nav-item .nb{font-size:10px;font-weight:700;padding:1px 6px;border-radius:20px;background:var(--red);color:#fff;margin-left:auto;}
+.sb-footer{padding:12px 10px;border-top:1px solid var(--border);}
+.sb-user{display:flex;align-items:center;gap:8px;padding:8px;border-radius:9px;background:var(--surface2);}
+.sb-avatar{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;flex-shrink:0;}
+.sb-uname{font-size:12px;font-weight:700;flex:1;}
+.sb-logout{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;transition:color 0.15s;}
+.sb-logout:hover{color:var(--red);}
+
+/* MAIN CONTENT */
+.main-content{flex:1;overflow-x:hidden;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:54px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50;}
+.tb-title{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:1.5px;}
+.tb-sub{font-size:11px;color:var(--muted);}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:8px;}
+.live-pill{display:flex;align-items:center;gap:5px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);border-radius:20px;padding:3px 10px;font-size:10px;font-weight:700;color:var(--green);}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.tb-date{font-size:11px;color:var(--muted);}
+
+.page{display:none;padding:20px 24px;animation:fadeIn 0.3s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* GRIDS */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr 1fr}}
+
+/* KPI CARD */
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;position:relative;overflow:hidden;animation:fadeUp 0.3s ease both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.kpi:nth-child(1){animation-delay:.00s}.kpi:nth-child(2){animation-delay:.04s}.kpi:nth-child(3){animation-delay:.08s}.kpi:nth-child(4){animation-delay:.12s}
+.kpi-stripe{position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:var(--radius) 0 0 var(--radius);}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.kpi-tag{font-size:9px;font-weight:800;padding:2px 7px;border-radius:20px;letter-spacing:0.3px;}
+.kpi-val{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;line-height:1;margin-bottom:2px;}
+.kpi-lbl{font-size:11px;color:var(--muted);}
+
+/* SECTION TITLE */
+.sec{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;margin-top:4px;}
+.sec-title{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:2px;color:var(--muted2);}
+.sec-btn{font-size:12px;font-weight:700;color:var(--accent);cursor:pointer;display:flex;align-items:center;gap:4px;background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.2);border-radius:7px;padding:5px 12px;transition:all 0.15s;}
+.sec-btn:hover{background:rgba(99,102,241,0.2);}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:16px;animation:fadeUp 0.35s ease both;}
+.card-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.card-title{font-size:13px;font-weight:700;}
+.card-sub{font-size:11px;color:var(--muted);}
+.card-body{padding:18px;}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;}
+thead th{padding:9px 14px;background:var(--surface2);font-size:10px;font-weight:800;letter-spacing:0.8px;text-transform:uppercase;color:var(--muted);text-align:left;border-bottom:1px solid var(--border);}
+thead th.r{text-align:right;}
+tbody tr{border-bottom:1px solid var(--border);transition:background 0.12s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--surface2);}
+tbody td{padding:10px 14px;font-size:12px;}
+tbody td.r{text-align:right;font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:0.5px;}
+.tbl-scroll{overflow-x:auto;}
+
+/* BADGES */
+.rg{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:800;}
+.rg-TN{background:rgba(99,102,241,0.15);color:var(--tn);}
+.rg-KL{background:rgba(16,185,129,0.12);color:var(--kl);}
+.rg-KA{background:rgba(245,158,11,0.12);color:var(--ka);}
+.status-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;}
+.sb-paid{background:rgba(16,185,129,0.12);color:var(--green);}
+.sb-partial{background:rgba(245,158,11,0.12);color:var(--orange);}
+.sb-broken{background:rgba(239,68,68,0.12);color:var(--red);}
+.sb-postponed{background:rgba(168,85,247,0.12);color:var(--purple);}
+.sb-pending{background:rgba(148,163,184,0.1);color:var(--muted);}
+
+/* FORM ELEMENTS */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.form-row.trio{grid-template-columns:1fr 1fr 1fr;}
+.form-row.single{grid-template-columns:1fr;}
+@media(max-width:480px){.form-row,.form-row.trio{grid-template-columns:1fr;}}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0.4px;text-transform:uppercase;}
+.field label .req{color:var(--red);}
+.field input,.field select,.field textarea{border:1.5px solid var(--border);border-radius:9px;background:var(--surface2);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;padding:9px 12px;outline:none;transition:border-color 0.2s,box-shadow 0.2s;-webkit-appearance:none;}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2394a3b8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;padding-right:30px;cursor:pointer;}
+.field select option{background:var(--surface2);}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,0.1);}
+.field textarea{resize:vertical;min-height:60px;}
+.btn{padding:10px 18px;border:none;border-radius:9px;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.18s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 2px 10px rgba(99,102,241,0.3);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(99,102,241,0.4);}
+.btn-danger{background:rgba(239,68,68,0.12);color:var(--red);border:1px solid rgba(239,68,68,0.2);}
+.btn-danger:hover{background:rgba(239,68,68,0.22);}
+.btn-ghost{background:var(--surface2);color:var(--muted);border:1px solid var(--border);}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+.btn-sm{padding:6px 12px;font-size:11px;}
+.btn-green{background:rgba(16,185,129,0.12);color:var(--green);border:1px solid rgba(16,185,129,0.2);}
+.btn-green:hover{background:rgba(16,185,129,0.22);}
+
+/* AGENT CARDS */
+.agent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;}
+.agent-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;transition:border-color 0.2s;animation:fadeUp 0.3s ease both;}
+.agent-card:hover{border-color:var(--border2);}
+.agent-card.inactive{opacity:0.5;border-style:dashed;}
+.ac-top{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.ac-avatar{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:16px;color:#fff;flex-shrink:0;}
+.ac-name{font-size:13px;font-weight:700;}
+.ac-meta{font-size:10px;color:var(--muted);margin-top:2px;}
+.ac-actions{margin-left:auto;display:flex;gap:6px;}
+.ac-targets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;}
+.ac-target{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center;}
+.ac-target .tv{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:0.5px;line-height:1;}
+.ac-target .tl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.3px;margin-top:2px;}
+.ac-target.editing input{width:100%;background:none;border:none;outline:none;font-family:'Bebas Neue',sans-serif;font-size:14px;color:var(--accent);text-align:center;}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);}
+.modal-bg.open{display:flex;animation:fadeIn2 0.2s ease;}
+@keyframes fadeIn2{from{opacity:0}to{opacity:1}}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;width:100%;max-width:500px;max-height:88vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,0.6);animation:slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1);}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.modal-head{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--surface);z-index:1;}
+.modal-title{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:1.5px;}
+.modal-close{margin-left:auto;width:28px;height:28px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all 0.15s;}
+.modal-close:hover{border-color:var(--red);color:var(--red);}
+.modal-body{padding:20px 22px;}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;}
+
+/* WORKING DAYS */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:12px;}
+.cal-hdr{text-align:center;font-size:9px;font-weight:800;color:var(--muted2);padding:3px 0;letter-spacing:0.5px;}
+.cal-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:all 0.15s;}
+.cal-day.empty{cursor:default;}
+.cal-day.wd{background:rgba(16,185,129,0.1);color:var(--green);border-color:rgba(16,185,129,0.2);}
+.cal-day.wd:hover{background:rgba(16,185,129,0.2);}
+.cal-day.hol{background:rgba(239,68,68,0.1);color:var(--red);border-color:rgba(239,68,68,0.2);text-decoration:line-through;}
+.cal-day.sun{background:rgba(71,85,105,0.2);color:var(--muted2);cursor:default;pointer-events:none;}
+.cal-day.today{box-shadow:0 0 0 2px var(--accent);}
+
+/* PTP STATUS */
+.ptp-item{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:8px;transition:border-color 0.2s;}
+.ptp-item:hover{border-color:var(--border2);}
+.ptp-item.updated{border-color:rgba(16,185,129,0.3);background:rgba(16,185,129,0.04);}
+.ptp-item.overdue-unupdated{border-color:rgba(239,68,68,0.3);background:rgba(239,68,68,0.04);}
+.ptp-top{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+.ptp-name{font-size:13px;font-weight:700;}
+.ptp-meta{font-size:11px;color:var(--muted);}
+.ptp-amt{font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--orange);margin-left:auto;}
+.ptp-status-row{display:flex;gap:6px;flex-wrap:wrap;}
+.ptp-status-btn{padding:6px 12px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;border:1.5px solid transparent;transition:all 0.15s;}
+.psb-paid{background:rgba(16,185,129,0.1);color:var(--green);border-color:rgba(16,185,129,0.2);}
+.psb-paid:hover,.psb-paid.sel{background:var(--green);color:#000;border-color:var(--green);}
+.psb-partial{background:rgba(245,158,11,0.1);color:var(--orange);border-color:rgba(245,158,11,0.2);}
+.psb-partial:hover,.psb-partial.sel{background:var(--orange);color:#000;border-color:var(--orange);}
+.psb-broken{background:rgba(239,68,68,0.1);color:var(--red);border-color:rgba(239,68,68,0.2);}
+.psb-broken:hover,.psb-broken.sel{background:var(--red);color:#fff;border-color:var(--red);}
+.psb-postponed{background:rgba(168,85,247,0.1);color:var(--purple);border-color:rgba(168,85,247,0.2);}
+.psb-postponed:hover,.psb-postponed.sel{background:var(--purple);color:#fff;border-color:var(--purple);}
+.postpone-date{display:none;margin-top:8px;}
+.postpone-date.show{display:flex;align-items:center;gap:8px;}
+.postpone-date input{border:1.5px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;padding:7px 10px;outline:none;flex:1;}
+.postpone-date input:focus{border-color:var(--purple);}
+.ptp-save-btn{padding:6px 14px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:7px;color:#fff;font-size:11px;font-weight:700;cursor:pointer;margin-top:8px;transition:all 0.15s;}
+.ptp-save-btn:hover{transform:translateY(-1px);}
+.ptp-updated-tag{font-size:10px;color:var(--green);background:rgba(16,185,129,0.1);padding:2px 8px;border-radius:20px;border:1px solid rgba(16,185,129,0.2);}
+
+/* REMINDER BANNER */
+.reminder-banner{background:linear-gradient(135deg,rgba(239,68,68,0.12),rgba(239,68,68,0.06));border:1px solid rgba(239,68,68,0.25);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+.rb-icon{font-size:20px;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.rb-text{font-size:13px;font-weight:600;}
+.rb-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* PROGRESS */
+.pct-bar-wrap{display:flex;align-items:center;gap:6px;}
+.pct-bar-bg{flex:1;height:4px;background:var(--surface2);border-radius:99px;overflow:hidden;min-width:50px;}
+.pct-bar-fill{height:100%;border-radius:99px;}
+
+/* CHART */
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px;}
+.chart-title{font-size:12px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;}
+.chart-title span{font-size:10px;color:var(--muted);font-weight:400;}
+.chart-wrap{height:220px;position:relative;}
+
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 20px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;box-shadow:0 10px 36px rgba(0,0,0,0.5);transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1);z-index:999;white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">LSA</div>
+      <div class="login-logo-text">LSA Portal</div>
+    </div>
+    <div class="login-sub">South Region Collection System</div>
+    <div class="role-tabs">
+      <button type="button" class="role-tab active" id="tabAdmin" onclick="setRole('admin',this)">🔐 Admin</button>
+      <button type="button" class="role-tab" id="tabSup" onclick="setRole('supervisor',this)">👔 Supervisor</button>
+    </div>
+    <div id="adminFields">
+      <div class="lf"><label>Password</label><input type="password" id="adminPass" placeholder="Admin password"/></div>
+    </div>
+    <div id="supFields" style="display:none">
+      <div class="lf"><label>Supervisor</label>
+        <select id="supSelect">
+          <option value="">Select supervisor…</option>
+          <option value="Nikhil TN">Nikhil TN</option>
+          <option value="Nikhil KL">Nikhil KL</option>
+          <option value="Thanushree">Thanushree</option>
+          <option value="Madankumar AT">Madankumar AT</option>
+        </select>
+      </div>
+      <div class="lf"><label>Password</label><input type="password" id="supPass" placeholder="Supervisor password"/></div>
+    </div>
+    <button type="button" class="login-btn" onclick="doLogin()">ENTER →</button>
+    <div class="login-err" id="loginErr">Incorrect credentials. Please try again.</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app" id="app">
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-row">
+        <div class="sb-logo-icon">LSA</div>
+        <div class="sb-logo-text">Portal</div>
+      </div>
+      <div class="sb-role">
+        <span class="sb-role-badge" id="roleBadge">ADMIN</span>
+        <span id="roleLabel">Administrator</span>
+      </div>
+    </div>
+    <div class="sb-nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" onclick="goPage('dashboard',this)"><span class="ni">📊</span>Dashboard</div>
+      <div class="nav-item" onclick="goPage('ptp',this)"><span class="ni">📅</span>PTP Updates<span class="nb" id="ptpBadge" style="display:none">!</span></div>
+
+      <div class="nav-section" id="adminNavSection">Admin</div>
+      <div class="nav-item" onclick="goPage('agents',this)" id="agentsNav"><span class="ni">👥</span>Manage Agents</div>
+      <div class="nav-item" onclick="goPage('targets',this)" id="targetsNav"><span class="ni">🎯</span>Set Targets</div>
+      <div class="nav-item" onclick="goPage('workdays',this)" id="workdaysNav"><span class="ni">📆</span>Working Days</div>
+      <div class="nav-item" onclick="goPage('logins',this)" id="loginsNav"><span class="ni">🔑</span>Manage Logins</div>
+
+      <div class="nav-section">Reports</div>
+      <div class="nav-item" onclick="goPage('collection',this)"><span class="ni">💰</span>Collection</div>
+      <div class="nav-item" onclick="goPage('settlement',this)"><span class="ni">🤝</span>Settlement</div>
+      <div class="nav-item" onclick="goPage('entries',this)"><span class="ni">📋</span>All Entries</div>
+    </div>
+    <div class="sb-footer">
+      <div class="sb-user">
+        <div class="sb-avatar" id="sbAvatar">A</div>
+        <div class="sb-uname" id="sbUname">Admin</div>
+        <button class="sb-logout" onclick="doLogout()" title="Logout">⏏</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="tb-title" id="pageTitle">Dashboard</div>
+        <div class="tb-sub" id="pageSub">Overview</div>
+      </div>
+      <div class="tb-right">
+        <div class="live-pill"><div class="live-dot"></div>Live</div>
+        <div class="tb-date" id="tbDate"></div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD PAGE -->
+    <div class="page active" id="page-dashboard">
+      <div class="g4" id="dashKPIs"></div>
+      <div class="g3" id="dashMetrics"></div>
+      <div class="g2">
+        <div class="chart-card"><div class="chart-title">Daily MTD Trend <span id="monthLbl"></span></div><div class="chart-wrap"><canvas id="trendChart"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title">Region Split — FTD</div><div class="chart-wrap"><canvas id="splitChart"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Today's Activity</span><span class="card-sub" id="todayCount"></span></div>
+        <div class="tbl-scroll" id="todayTable"></div>
+      </div>
+    </div>
+
+    <!-- PTP UPDATES PAGE -->
+    <div class="page" id="page-ptp">
+      <div id="ptpReminder"></div>
+      <div class="g4" id="ptpKPIs"></div>
+      <div class="sec">
+        <div class="sec-title">Today's PTPs — EOD Update</div>
+        <div style="font-size:11px;color:var(--muted)">Deadline: 6:00 PM</div>
+      </div>
+      <div id="ptpList"></div>
+      <div class="sec" style="margin-top:20px"><div class="sec-title">Upcoming PTPs</div></div>
+      <div id="upcomingPTPList"></div>
+      <div class="sec" style="margin-top:20px"><div class="sec-title">Overdue PTPs</div></div>
+      <div id="overduePTPList"></div>
+    </div>
+
+    <!-- MANAGE AGENTS PAGE -->
+    <div class="page" id="page-agents">
+      <div class="sec">
+        <div class="sec-title">All Agents (18)</div>
+        <button class="sec-btn" onclick="openAddAgent()">+ Add Agent</button>
+      </div>
+      <div class="agent-grid" id="agentGrid"></div>
+    </div>
+
+    <!-- SET TARGETS PAGE -->
+    <div class="page" id="page-targets">
+      <div class="sec">
+        <div class="sec-title">Agent Targets — <span id="targetMonthLbl"></span></div>
+        <button class="sec-btn btn-green" onclick="saveAllTargets()">💾 Save All Targets</button>
+      </div>
+      <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:var(--orange);display:flex;align-items:center;gap:8px;">
+        <span>ℹ️</span>
+        <span>Settlement target = 5× Collection target &nbsp;·&nbsp; PTP target = 3× Collection target &nbsp;·&nbsp; These are calculated automatically.</span>
+      </div>
+      <div class="card">
+        <div class="tbl-scroll" id="targetsTable"></div>
+      </div>
+    </div>
+
+    <!-- WORKING DAYS PAGE -->
+    <div class="page" id="page-workdays">
+      <div class="g2">
+        <div class="card">
+          <div class="card-head"><span class="card-title">📆 <span id="wdMonthLabel"></span></span><span class="card-sub">Click day to toggle holiday</span></div>
+          <div class="card-body">
+            <div class="cal-grid" id="calGrid"></div>
+            <div style="display:flex;gap:8px;font-size:11px;color:var(--muted);margin-bottom:14px;flex-wrap:wrap">
+              <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:3px;background:rgba(16,185,129,0.2);border:1px solid rgba(16,185,129,0.3);display:inline-block"></span> Working</span>
+              <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:3px;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.25);display:inline-block"></span> Holiday</span>
+              <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:3px;background:rgba(71,85,105,0.3);display:inline-block"></span> Sunday</span>
+            </div>
+            <button class="btn btn-primary" style="width:100%" onclick="saveWorkingDays()">💾 Save Working Days</button>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:12px">
+            <div class="card-head"><span class="card-title">Working Day Stats</span></div>
+            <div class="card-body">
+              <div class="g2" style="margin-bottom:0">
+                <div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px;text-align:center">
+                  <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--accent)" id="wdTotal">0</div>
+                  <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px">Total Days</div>
+                </div>
+                <div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px;text-align:center">
+                  <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--green)" id="wdElapsed">0</div>
+                  <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px">Elapsed</div>
+                </div>
+                <div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px;text-align:center">
+                  <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--orange)" id="wdRemaining">0</div>
+                  <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px">Remaining</div>
+                </div>
+                <div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px;text-align:center">
+                  <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--red)" id="wdHolidays">0</div>
+                  <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px">Holidays</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">Manual Override</span></div>
+            <div class="card-body">
+              <div class="form-row">
+                <div class="field"><label>Total working days</label><input type="number" id="manualTotal" min="1" max="31" oninput="syncManual()"/></div>
+                <div class="field"><label>Days elapsed</label><input type="number" id="manualElapsed" min="0" max="31" oninput="syncManual()"/></div>
+              </div>
+              <div style="font-size:11px;color:var(--muted)">Use this to override calendar calculation if needed.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MANAGE LOGINS PAGE -->
+    <div class="page" id="page-logins">
+      <div class="card">
+        <div class="card-head"><span class="card-title">🔑 System Passwords</span><span class="card-sub">Stored locally in browser</span></div>
+        <div class="card-body">
+          <div id="loginsList"></div>
+          <div style="margin-top:16px;padding:12px;background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.15);border-radius:8px;font-size:12px;color:var(--muted)">
+            ℹ️ Passwords are stored in browser localStorage. For production, replace <code style="font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:4px">CREDS</code> in the code with a secure backend.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLLECTION PAGE -->
+    <div class="page" id="page-collection">
+      <div class="g4" id="colKPIs"></div>
+      <div class="g3" id="colRegions"></div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Agent-wise Collection — MTD</span></div>
+        <div class="tbl-scroll" id="colTable"></div>
+      </div>
+    </div>
+
+    <!-- SETTLEMENT PAGE -->
+    <div class="page" id="page-settlement">
+      <div class="g4" id="setKPIs"></div>
+      <div class="g3" id="setRegions"></div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Agent-wise Settlement — MTD</span></div>
+        <div class="tbl-scroll" id="setTable"></div>
+      </div>
+    </div>
+
+    <!-- ALL ENTRIES PAGE -->
+    <div class="page" id="page-entries">
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+        <select class="field" style="max-width:160px;padding:7px 11px;font-size:12px;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;outline:none;-webkit-appearance:none" id="entriesFilter" onchange="renderEntries()">
+          <option value="">All Regions</option>
+          <option value="TN">TN</option><option value="KL">KL</option><option value="KA">KA</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="dlEntries()">⬇ Download CSV</button>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">All Entries</span><span class="card-sub" id="entriesCount"></span></div>
+        <div class="tbl-scroll" id="entriesTable"></div>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+</div><!-- /layout -->
+</div><!-- /app -->
+
+<!-- ADD AGENT MODAL -->
+<div class="modal-bg" id="addAgentModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span style="font-size:18px">👤</span>
+      <span class="modal-title">ADD NEW AGENT</span>
+      <button class="modal-close" onclick="closeModal('addAgentModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="field"><label>Full Name <span class="req">*</span></label><input type="text" id="newName" placeholder="Agent full name"/></div>
+        <div class="field"><label>Employee ID <span class="req">*</span></label><input type="text" id="newId" placeholder="e.g. 1050"/></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Region <span class="req">*</span></label>
+          <select id="newRegion">
+            <option value="">Select…</option>
+            <option value="TN">TN — Tamil Nadu</option>
+            <option value="KL">KL — Kerala</option>
+            <option value="KA">KA — Karnataka</option>
+          </select>
+        </div>
+        <div class="field"><label>Supervisor <span class="req">*</span></label>
+          <select id="newSupervisor">
+            <option value="">Select…</option>
+            <option value="Nikhil TN">Nikhil TN</option>
+            <option value="Nikhil KL">Nikhil KL</option>
+            <option value="Thanushree">Thanushree</option>
+            <option value="Madankumar AT">Madankumar AT</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row single">
+        <div class="field"><label>Monthly Collection Target (₹) <span class="req">*</span></label><input type="number" id="newTarget" placeholder="e.g. 300000"/></div>
+      </div>
+      <div style="background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.15);border-radius:8px;padding:10px 12px;font-size:11px;color:var(--muted);">
+        Settlement target = 5× &nbsp;·&nbsp; PTP target = 3× &nbsp;·&nbsp; Auto-calculated
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('addAgentModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addAgent()">✓ Add Agent</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span id="toastIcon">✅</span><span id="toastMsg">Saved!</span></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// CONFIG & STATE
+// ═══════════════════════════════════════════════════════════════
+const APPS_SCRIPT_URL = 'YOUR_APPS_SCRIPT_URL_HERE';
+
+// Credentials — stored in localStorage so admin can change them
+const DEFAULT_CREDS = {
+  admin: 'admin@lsa2024',
+  supervisors: {
+    'Nikhil TN':     'nikhil123',
+    'Nikhil KL':     'nikhil456',
+    'Thanushree':    'thanu123',
+    'Madankumar AT': 'madan123'
+  }
+};
+let CREDS;
+try {
+  const saved = localStorage.getItem('lsa_creds');
+  CREDS = saved ? JSON.parse(saved) : DEFAULT_CREDS;
+  // Ensure supervisors object always exists (safety net)
+  if (!CREDS.supervisors) CREDS.supervisors = DEFAULT_CREDS.supervisors;
+  if (!CREDS.admin) CREDS.admin = DEFAULT_CREDS.admin;
+  // Merge any new supervisors added in code that aren't in localStorage yet
+  Object.keys(DEFAULT_CREDS.supervisors).forEach(k => {
+    if (!CREDS.supervisors[k]) CREDS.supervisors[k] = DEFAULT_CREDS.supervisors[k];
+  });
+} catch(e) {
+  CREDS = DEFAULT_CREDS;
+}
+
+const SETTLE_MUL = 5, PTP_MUL = 3;
+const REGION_COLORS = {TN:'#6366f1',KL:'#10b981',KA:'#f59e0b'};
+const REGION_NAMES = {TN:'Tamil Nadu',KL:'Kerala',KA:'Karnataka'};
+
+// Agents loaded from localStorage (admin can add/remove)
+const DEFAULT_AGENTS = [
+  {name:'Prema B',              id:'192',  region:'TN', supervisor:'Nikhil TN',     target:400000, active:true},
+  {name:'Jeevan J',             id:'434',  region:'TN', supervisor:'Nikhil TN',     target:400000, active:true},
+  {name:'Joe Christy',          id:'573',  region:'TN', supervisor:'Nikhil TN',     target:400000, active:true},
+  {name:'Harry Manuel',         id:'746',  region:'TN', supervisor:'Nikhil TN',     target:300000, active:true},
+  {name:'Sumitha G',            id:'782',  region:'TN', supervisor:'Nikhil TN',     target:400000, active:true},
+  {name:'Siddappaji M',         id:'848',  region:'TN', supervisor:'Nikhil TN',     target:300000, active:true},
+  {name:'Vigneswara Mohanraj',  id:'965',  region:'TN', supervisor:'Nikhil TN',     target:200000, active:true},
+  {name:'Nithya Karunanithi',   id:'971',  region:'TN', supervisor:'Nikhil TN',     target:200000, active:true},
+  {name:'Lourd Gladies A',      id:'979',  region:'TN', supervisor:'Nikhil TN',     target:100000, active:true},
+  {name:'God Will Sandhya J P', id:'986',  region:'TN', supervisor:'Nikhil TN',     target:100000, active:true},
+  {name:'Arun',                 id:'-',    region:'TN', supervisor:'Nikhil TN',     target:150000, active:true},
+  {name:'Sony Mary KP',         id:'752',  region:'KL', supervisor:'Nikhil KL',     target:250000, active:true},
+  {name:'Amanzen Kallangoden',  id:'775',  region:'KL', supervisor:'Nikhil KL',     target:800000, active:true},
+  {name:'Stefy Sony A S',       id:'966',  region:'KL', supervisor:'Nikhil KL',     target:150000, active:true},
+  {name:'Steena A S',           id:'967',  region:'KL', supervisor:'Nikhil KL',     target:150000, active:true},
+  {name:'Mithun',               id:'1025', region:'KL', supervisor:'Nikhil KL',     target:100000, active:true},
+  {name:'Santhosh S Jain',      id:'500',  region:'KA', supervisor:'Madankumar AT', target:500000, active:true},
+  {name:'Madhu Sudhan S',       id:'727',  region:'KA', supervisor:'Madankumar AT', target:400000, active:true},
+];
+let AGENTS;
+try {
+  const savedAgents = localStorage.getItem('lsa_agents');
+  AGENTS = savedAgents ? JSON.parse(savedAgents) : DEFAULT_AGENTS;
+  if (!Array.isArray(AGENTS) || AGENTS.length === 0) AGENTS = DEFAULT_AGENTS;
+} catch(e) {
+  AGENTS = DEFAULT_AGENTS;
+}
+
+// PTP status updates stored in localStorage
+let PTP_UPDATES;
+try { PTP_UPDATES = JSON.parse(localStorage.getItem('lsa_ptp_updates') || '{}'); } catch(e) { PTP_UPDATES = {}; }
+
+// Date constants needed for WD calc
+const now = new Date();
+const todayStr = now.toLocaleDateString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric'});
+const thisMonth = now.getMonth(), thisYear = now.getFullYear();
+const daysInMonth = new Date(thisYear,thisMonth+1,0).getDate();
+
+function calcDefaultWD(){
+  let total=0,elapsed=0;
+  for(let d=1;d<=daysInMonth;d++){
+    const dt=new Date(thisYear,thisMonth,d);
+    if(dt.getDay()!==0){ total++; if(d<=now.getDate()) elapsed++; }
+  }
+  return {holidays:[],total,elapsed,remaining:total-elapsed};
+}
+
+// Working days
+let WD;
+try {
+  const savedWD = localStorage.getItem('lsa_wd_'+thisYear+'_'+thisMonth);
+  WD = savedWD ? JSON.parse(savedWD) : null;
+} catch(e) { WD = null; }
+if(!WD) WD = calcDefaultWD();
+
+let allEntries=[], currentRole='admin', currentSupervisor='', currentPage='dashboard';
+let chartObjs={};
+
+function activeAgents(){ return AGENTS.filter(a=>a.active); }
+function regionTarget(r){ return activeAgents().filter(a=>a.region===r).reduce((s,a)=>s+a.target,0); }
+const GRAND_TARGET = ()=>activeAgents().reduce((s,a)=>s+a.target,0);
+
+// ═══════════════════════════════════════════════════════════════
+// LOGIN
+// ═══════════════════════════════════════════════════════════════
+let loginRole='admin';
+
+function setRole(r, btn){
+  loginRole = r;
+  // Remove active from both tabs
+  document.getElementById('tabAdmin').classList.remove('active');
+  document.getElementById('tabSup').classList.remove('active');
+  // Add active to clicked tab
+  if(btn) btn.classList.add('active');
+  // Show/hide fields
+  document.getElementById('adminFields').style.display = (r === 'admin') ? 'block' : 'none';
+  document.getElementById('supFields').style.display   = (r === 'supervisor') ? 'block' : 'none';
+  // Clear error
+  document.getElementById('loginErr').style.display = 'none';
+}
+function doLogin(){
+  const err=document.getElementById('loginErr');
+  if(loginRole==='admin'){
+    const pass=document.getElementById('adminPass').value;
+    if(pass===CREDS.admin){
+      currentRole='admin'; currentSupervisor='';
+      startApp();
+    } else { err.style.display='block'; }
+  } else {
+    const sup=document.getElementById('supSelect').value;
+    const pass=document.getElementById('supPass').value;
+    if(sup&&CREDS.supervisors[sup]===pass){
+      currentRole='supervisor'; currentSupervisor=sup;
+      startApp();
+    } else { err.style.display='block'; }
+  }
+}
+function doLogout(){
+  document.getElementById('loginOverlay').style.display='flex';
+  document.getElementById('app').style.display='none';
+  document.getElementById('adminPass').value='';
+  document.getElementById('supPass').value='';
+}
+function startApp(){
+  document.getElementById('loginErr').style.display='none';
+  document.getElementById('loginOverlay').style.display='none';
+  document.getElementById('app').style.display='block';
+  // Set role UI
+  const rb=document.getElementById('roleBadge');
+  rb.textContent=currentRole==='admin'?'ADMIN':'SUPERVISOR';
+  rb.className='sb-role-badge '+(currentRole==='admin'?'badge-admin':'badge-supervisor');
+  document.getElementById('roleLabel').textContent=currentRole==='admin'?'Administrator':currentSupervisor;
+  document.getElementById('sbAvatar').textContent=currentRole==='admin'?'A':currentSupervisor[0];
+  document.getElementById('sbUname').textContent=currentRole==='admin'?'Admin':currentSupervisor;
+  document.getElementById('tbDate').textContent=now.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+  // Hide admin-only nav for supervisors
+  const adminOnly=['agentsNav','targetsNav','workdaysNav','loginsNav','adminNavSection'];
+  adminOnly.forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display=currentRole==='admin'?'':'none'; });
+  // Check PTP reminder
+  checkPTPReminder();
+  loadData();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+function goPage(page,navEl){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(navEl) navEl.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  currentPage=page;
+  const titles={dashboard:'Dashboard',ptp:'PTP Updates',agents:'Manage Agents',targets:'Set Targets',workdays:'Working Days',logins:'Manage Logins',collection:'Collection Report',settlement:'Settlement Report',entries:'All Entries'};
+  document.getElementById('pageTitle').textContent=titles[page]||page;
+  document.getElementById('pageSub').textContent=currentRole==='admin'?'Admin Panel':'Supervisor: '+currentSupervisor;
+  renderPage(page);
+}
+function renderPage(p){
+  if(p==='dashboard') renderDashboard();
+  else if(p==='ptp') renderPTP();
+  else if(p==='agents') renderAgents();
+  else if(p==='targets') renderTargets();
+  else if(p==='workdays') renderWorkdays();
+  else if(p==='logins') renderLogins();
+  else if(p==='collection') renderCollection();
+  else if(p==='settlement') renderSettlement();
+  else if(p==='entries') renderEntries();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════════
+function loadData(){
+  if(APPS_SCRIPT_URL!=='YOUR_APPS_SCRIPT_URL_HERE'){
+    fetch(APPS_SCRIPT_URL+'?action=getAll').then(r=>r.json()).then(d=>{allEntries=d;renderPage(currentPage);}).catch(()=>{allEntries=demoData();renderPage(currentPage);});
+  } else { allEntries=demoData(); renderPage(currentPage); }
+  setInterval(()=>{
+    if(APPS_SCRIPT_URL!=='YOUR_APPS_SCRIPT_URL_HERE'){
+      fetch(APPS_SCRIPT_URL+'?action=getAll').then(r=>r.json()).then(d=>{allEntries=d;renderPage(currentPage);}).catch(()=>{});
+    }
+  },60000);
+}
+
+function mtdEntries(){ return allEntries.filter(e=>{ const d=parseD(e.date); return d&&d.getMonth()===thisMonth&&d.getFullYear()===thisYear; }); }
+function todayEntries(){ return allEntries.filter(e=>e.date===todayStr); }
+function colAmt(arr){ return arr.filter(e=>e.entryType==='Collection').reduce((s,e)=>s+num(e.ftdAmount),0); }
+function setAmtFn(arr){ return arr.filter(e=>e.entryType==='Settlement').reduce((s,e)=>s+num(e.settleAmount),0); }
+function ptpAmtFn(arr){ return arr.filter(e=>e.entryType==='Settlement').reduce((s,e)=>s+num(e.ptpAmount),0); }
+function filterBySupervisor(arr){ return currentRole==='supervisor'?arr.filter(e=>e.supervisor===currentSupervisor):arr; }
+
+// ═══════════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderDashboard(){
+  const mtd=filterBySupervisor(mtdEntries());
+  const tod=filterBySupervisor(todayEntries());
+  const mCol=colAmt(mtd),mSet=setAmtFn(mtd),mPTP=ptpAmtFn(mtd),tCol=filterBySupervisor(activeAgents().map(a=>a)).reduce((s,a)=>s+a.target,0);
+  const pct=tCol>0?Math.round(mCol/tCol*100):0;
+
+  document.getElementById('dashKPIs').innerHTML=[
+    kpi('💰','MTD Collection','₹'+fmt(mCol),'MTD','var(--tn)','rgba(99,102,241,0.1)'),
+    kpi('🤝','MTD Settlement','₹'+fmt(mSet),'MTD','var(--kl)','rgba(16,185,129,0.08)'),
+    kpi('📅','MTD PTP','₹'+fmt(mPTP),'MTD','var(--ka)','rgba(245,158,11,0.08)'),
+    kpi('📊','Achievement',''+pct+'%',pct>=80?'On Track':pct>=50?'Watch':'Behind',pct>=80?'var(--green)':pct>=50?'var(--orange)':'var(--red)',pct>=80?'rgba(16,185,129,0.08)':pct>=50?'rgba(245,158,11,0.08)':'rgba(239,68,68,0.08)')
+  ].join('');
+
+  document.getElementById('dashMetrics').innerHTML=['TN','KL','KA'].map(r=>{
+    const re=filterBySupervisor(mtd.filter(e=>e.region===r));
+    const ach=colAmt(re),tgt=regionTarget(r);
+    const pct2=tgt>0?Math.round(ach/tgt*100):0;
+    const rem=Math.max(0,tgt-ach);
+    const drr=WD.remaining>0?rem/WD.remaining:0;
+    const crr=WD.elapsed>0?ach/WD.elapsed:0;
+    return `<div class="card" style="margin-bottom:0">
+      <div class="card-head" style="border-left:3px solid ${REGION_COLORS[r]};padding-left:14px">
+        <span class="card-title" style="color:${REGION_COLORS[r]}">${r} — ${REGION_NAMES[r]}</span>
+        <span style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:${pctColor(pct2)}">${pct2}%</span>
+      </div>
+      <div class="card-body" style="padding:12px">
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          ${['₹'+fmt(ach)+':MTD','₹'+fmt(tgt)+':Target','₹'+fmt(rem)+':Remaining'].map(s=>{const[v,l]=s.split(':');return `<div style="flex:1;text-align:center;background:var(--surface2);border-radius:7px;padding:8px"><div style="font-family:'Bebas Neue',sans-serif;font-size:14px">${v}</div><div style="font-size:9px;color:var(--muted);text-transform:uppercase">${l}</div></div>`;}).join('')}
+        </div>
+        <div class="pct-bar-wrap" style="margin-bottom:8px"><div class="pct-bar-bg"><div class="pct-bar-fill" style="width:${Math.min(pct2,100)}%;background:${pctColor(pct2)}"></div></div></div>
+        <div style="display:flex;gap:6px">
+          <div style="flex:1;text-align:center;background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);border-radius:7px;padding:6px">
+            <div style="font-family:'Bebas Neue',sans-serif;font-size:13px;color:var(--red)">₹${fmt(drr)}</div>
+            <div style="font-size:9px;color:var(--muted)">DRR/day</div>
+          </div>
+          <div style="flex:1;text-align:center;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);border-radius:7px;padding:6px">
+            <div style="font-family:'Bebas Neue',sans-serif;font-size:13px;color:var(--green)">₹${fmt(crr)}</div>
+            <div style="font-size:9px;color:var(--muted)">CRR/day</div>
+          </div>
+          <div style="flex:1;text-align:center;background:${crr>=drr?'rgba(16,185,129,0.06)':'rgba(239,68,68,0.06)'};border:1px solid ${crr>=drr?'rgba(16,185,129,0.15)':'rgba(239,68,68,0.15)'};border-radius:7px;padding:6px">
+            <div style="font-size:11px;font-weight:700;color:${crr>=drr?'var(--green)':'var(--red)'}">${crr>=drr?'✅ OK':'⚠️ Behind'}</div>
+            <div style="font-size:9px;color:var(--muted)">Status</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('monthLbl').textContent=now.toLocaleDateString('en-IN',{month:'short',year:'numeric'});
+  document.getElementById('todayCount').textContent=tod.length+' entries today';
+  document.getElementById('todayTable').innerHTML=entryTableHTML(tod.slice(0,15));
+
+  setTimeout(()=>{
+    buildTrendChart(filterBySupervisor(allEntries));
+    buildSplitChart(tod);
+  },80);
+}
+
+function buildTrendChart(entries){
+  const c=document.getElementById('trendChart');if(!c)return;
+  if(chartObjs.trend){try{chartObjs.trend.destroy();}catch(e){}}
+  const days=[],tnD=[],klD=[],kaD=[];
+  for(let i=0;i<now.getDate();i++){
+    const d=new Date(thisYear,thisMonth,i+1);
+    const ds=d.toLocaleDateString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric'});
+    days.push(d.getDate()+'');
+    tnD.push(colAmt(entries.filter(e=>e.date===ds&&e.region==='TN')));
+    klD.push(colAmt(entries.filter(e=>e.date===ds&&e.region==='KL')));
+    kaD.push(colAmt(entries.filter(e=>e.date===ds&&e.region==='KA')));
+  }
+  chartObjs.trend=new Chart(c,{type:'bar',data:{labels:days,datasets:[
+    {label:'TN',data:tnD,backgroundColor:'rgba(99,102,241,0.75)',borderRadius:3,stack:'s'},
+    {label:'KL',data:klD,backgroundColor:'rgba(16,185,129,0.75)',borderRadius:3,stack:'s'},
+    {label:'KA',data:kaD,backgroundColor:'rgba(245,158,11,0.75)',borderRadius:3,stack:'s'}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8',font:{family:'Plus Jakarta Sans'},boxWidth:10}}},scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#94a3b8',font:{family:'Plus Jakarta Sans'}}},y:{stacked:true,grid:{color:'rgba(42,47,66,0.8)'},ticks:{color:'#94a3b8',font:{family:'Plus Jakarta Sans'},callback:v=>v>=100000?(v/100000).toFixed(1)+'L':v}}}}});
+}
+
+function buildSplitChart(tod){
+  const c=document.getElementById('splitChart');if(!c)return;
+  if(chartObjs.split){try{chartObjs.split.destroy();}catch(e){}}
+  const tnV=colAmt(tod.filter(e=>e.region==='TN'));
+  const klV=colAmt(tod.filter(e=>e.region==='KL'));
+  const kaV=colAmt(tod.filter(e=>e.region==='KA'));
+  chartObjs.split=new Chart(c,{type:'doughnut',data:{labels:['TN','KL','KA'],datasets:[{data:[tnV,klV,kaV],backgroundColor:['rgba(99,102,241,0.85)','rgba(16,185,129,0.85)','rgba(245,158,11,0.85)'],borderColor:['#6366f1','#10b981','#f59e0b'],borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{family:'Plus Jakarta Sans'},padding:12}}}}});
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PTP UPDATES
+// ═══════════════════════════════════════════════════════════════
+function checkPTPReminder(){
+  const h=now.getHours();
+  const badge=document.getElementById('ptpBadge');
+  const todayPTPs=getTodayPTPs();
+  const unupdated=todayPTPs.filter(p=>!PTP_UPDATES[ptpKey(p)]);
+  if(unupdated.length>0){ badge.style.display='inline-block'; badge.textContent=unupdated.length; }
+  else badge.style.display='none';
+}
+
+function ptpKey(e){ return `${e.agentName}_${e.contractId}_${e.ptpDate}`; }
+
+function getTodayPTPs(){
+  const todayISO = now.toISOString().split('T')[0];
+  return allEntries.filter(e=>e.entryType==='Settlement'&&e.ptpDate===todayISO);
+}
+
+function renderPTP(){
+  const h=now.getHours(), isPastDeadline=h>=18;
+  const todayPTPs=getTodayPTPs();
+  const unupdated=todayPTPs.filter(p=>!PTP_UPDATES[ptpKey(p)]);
+
+  // Filter by supervisor if applicable
+  const visibleTodayPTPs = currentRole==='supervisor'
+    ? todayPTPs.filter(p=>p.supervisor===currentSupervisor)
+    : todayPTPs;
+
+  // Reminder banner
+  let rem='';
+  if(isPastDeadline && unupdated.length>0){
+    rem=`<div class="reminder-banner"><span class="rb-icon">🔔</span><div><div class="rb-text">EOD Reminder — ${unupdated.length} PTP(s) not updated!</div><div class="rb-sub">It's past 6 PM. Please update all today's PTPs.</div></div></div>`;
+  } else if(!isPastDeadline && unupdated.length>0){
+    rem=`<div style="background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px"><span style="font-size:18px">⏰</span><div><div style="font-size:13px;font-weight:600">${unupdated.length} PTP(s) pending update today</div><div style="font-size:11px;color:var(--muted)">Deadline: 6:00 PM today</div></div></div>`;
+  }
+  document.getElementById('ptpReminder').innerHTML=rem;
+
+  // KPIs
+  const updatedCount=visibleTodayPTPs.filter(p=>PTP_UPDATES[ptpKey(p)]).length;
+  const statusCounts={paid:0,partial:0,broken:0,postponed:0};
+  Object.values(PTP_UPDATES).forEach(u=>{ if(statusCounts[u.status]!==undefined) statusCounts[u.status]++; });
+  document.getElementById('ptpKPIs').innerHTML=[
+    kpi('📅','Today PTPs',''+visibleTodayPTPs.length,'Total','var(--accent)','rgba(99,102,241,0.1)'),
+    kpi('✅','Updated',''+updatedCount,'EOD','var(--green)','rgba(16,185,129,0.08)'),
+    kpi('⏳','Pending',''+Math.max(0,visibleTodayPTPs.length-updatedCount),'Today','var(--orange)','rgba(245,158,11,0.08)'),
+    kpi('💔','Broken MTD',''+statusCounts.broken,'MTD','var(--red)','rgba(239,68,68,0.08)')
+  ].join('');
+
+  // Today's PTPs
+  document.getElementById('ptpList').innerHTML=visibleTodayPTPs.length
+    ? visibleTodayPTPs.map(p=>ptpItemHTML(p)).join('')
+    : '<div style="text-align:center;padding:30px;color:var(--muted)">No PTPs scheduled for today</div>';
+
+  // Upcoming & overdue
+  const todayISO=now.toISOString().split('T')[0];
+  let upcomingAll=allEntries.filter(e=>e.entryType==='Settlement'&&e.ptpDate&&e.ptpDate>todayISO);
+  let overdueAll=allEntries.filter(e=>e.entryType==='Settlement'&&e.ptpDate&&e.ptpDate<todayISO);
+  if(currentRole==='supervisor'){
+    upcomingAll=upcomingAll.filter(e=>e.supervisor===currentSupervisor);
+    overdueAll=overdueAll.filter(e=>e.supervisor===currentSupervisor);
+  }
+  upcomingAll.sort((a,b)=>a.ptpDate.localeCompare(b.ptpDate));
+  overdueAll.sort((a,b)=>b.ptpDate.localeCompare(a.ptpDate));
+  document.getElementById('upcomingPTPList').innerHTML=upcomingAll.slice(0,10).length
+    ? upcomingAll.slice(0,10).map(p=>ptpItemHTML(p,false)).join('')
+    : '<div style="text-align:center;padding:20px;color:var(--muted)">No upcoming PTPs</div>';
+  document.getElementById('overduePTPList').innerHTML=overdueAll.slice(0,10).length
+    ? overdueAll.slice(0,10).map(p=>ptpItemHTML(p,true)).join('')
+    : '<div style="text-align:center;padding:20px;color:var(--green)">✅ No overdue PTPs!</div>';
+
+  checkPTPReminder();
+}
+
+function ptpItemHTML(e, isOverdue=false){
+  const key=ptpKey(e);
+  const upd=PTP_UPDATES[key];
+  const isLocked=upd&&upd.locked;
+  const selStatus=upd?upd.status:'';
+  const statusLabels={paid:'✅ Paid',partial:'◑ Partial',broken:'💔 Broken',postponed:'📆 Postponed'};
+  return `<div class="ptp-item ${upd?'updated':''} ${isOverdue&&!upd?'overdue-unupdated':''}" id="ptp-${key.replace(/[^a-zA-Z0-9]/g,'')}">
+    <div class="ptp-top">
+      <div>
+        <div class="ptp-name">${e.agentName}</div>
+        <div class="ptp-meta">${e.customerName} · ${e.contractId} · <span class="rg rg-${e.region}">${e.region}</span></div>
+      </div>
+      <div class="ptp-amt">₹${fmt(num(e.ptpAmount))}</div>
+      ${upd?`<span class="ptp-updated-tag">${statusLabels[upd.status]||upd.status} ${upd.postponeDate?'→'+upd.postponeDate:''}</span>`:''}
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:8px">PTP Date: <strong>${e.ptpDate||'—'}</strong> · Set by: <strong>${e.agentName}</strong></div>
+    ${!isLocked?`
+    <div class="ptp-status-row">
+      ${['paid','partial','broken','postponed'].map(s=>`<button class="ptp-status-btn psb-${s} ${selStatus===s?'sel':''}" onclick="selectPTPStatus('${key}','${s}',this)">${statusLabels[s]}</button>`).join('')}
+    </div>
+    <div class="postpone-date ${selStatus==='postponed'?'show':''}" id="pd-${key.replace(/[^a-zA-Z0-9]/g,'')}">
+      <span style="font-size:11px;color:var(--purple)">Next date:</span>
+      <input type="date" id="pdDate-${key.replace(/[^a-zA-Z0-9]/g,'')}" value="${upd&&upd.postponeDate?upd.postponeDate:''}"/>
+    </div>
+    <button class="ptp-save-btn" onclick="savePTPStatus('${key}')">Save Update</button>
+    `:`<div style="font-size:11px;color:var(--muted)">Updated at ${upd.updatedAt||'—'} · <span style="cursor:pointer;color:var(--accent)" onclick="unlockPTP('${key}')">Edit</span></div>`}
+  </div>`;
+}
+
+function selectPTPStatus(key, status, btn){
+  const keyClean=key.replace(/[^a-zA-Z0-9]/g,'');
+  btn.closest('.ptp-status-row').querySelectorAll('.ptp-status-btn').forEach(b=>{
+    const s=b.className.match(/psb-(\w+)/)?.[1];
+    b.classList.remove('sel');
+  });
+  btn.classList.add('sel');
+  if(!PTP_UPDATES[key]) PTP_UPDATES[key]={};
+  PTP_UPDATES[key].status=status;
+  const pd=document.getElementById('pd-'+keyClean);
+  if(pd) pd.className='postpone-date '+(status==='postponed'?'show':'');
+}
+
+function savePTPStatus(key){
+  const keyClean=key.replace(/[^a-zA-Z0-9]/g,'');
+  if(!PTP_UPDATES[key]||!PTP_UPDATES[key].status){ showToast('❌','Select a status first'); return; }
+  if(PTP_UPDATES[key].status==='postponed'){
+    const d=document.getElementById('pdDate-'+keyClean);
+    if(!d||!d.value){ showToast('❌','Enter postpone date'); return; }
+    PTP_UPDATES[key].postponeDate=d.value;
+  }
+  PTP_UPDATES[key].locked=true;
+  PTP_UPDATES[key].updatedAt=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  localStorage.setItem('lsa_ptp_updates',JSON.stringify(PTP_UPDATES));
+  // Sync to Apps Script
+  if(APPS_SCRIPT_URL!=='YOUR_APPS_SCRIPT_URL_HERE'){
+    const parts=key.split('_');
+    fetch(APPS_SCRIPT_URL+'?action=updatePTP&'+new URLSearchParams({ptpKey:key,status:PTP_UPDATES[key].status,postponeDate:PTP_UPDATES[key].postponeDate||'',updatedBy:currentSupervisor||'admin',updatedAt:PTP_UPDATES[key].updatedAt}).toString(),{method:'GET',mode:'no-cors'}).catch(()=>{});
+  }
+  showToast('✅','PTP status saved!');
+  renderPTP();
+}
+
+function unlockPTP(key){ PTP_UPDATES[key].locked=false; localStorage.setItem('lsa_ptp_updates',JSON.stringify(PTP_UPDATES)); renderPTP(); }
+
+// ═══════════════════════════════════════════════════════════════
+// MANAGE AGENTS
+// ═══════════════════════════════════════════════════════════════
+function renderAgents(){
+  const grid=document.getElementById('agentGrid');
+  grid.innerHTML=AGENTS.map((a,i)=>{
+    const initials=a.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    return `<div class="agent-card ${a.active?'':'inactive'}" id="ac-${i}">
+      <div class="ac-top">
+        <div class="ac-avatar">${initials}</div>
+        <div>
+          <div class="ac-name">${a.name}</div>
+          <div class="ac-meta">${a.id!=='-'?'ID: #'+a.id:''} · <span class="rg rg-${a.region}">${a.region}</span> · ${a.supervisor}</div>
+        </div>
+        <div class="ac-actions">
+          <button class="btn btn-ghost btn-sm" onclick="editAgent(${i})" title="Edit">✏️</button>
+          <button class="btn ${a.active?'btn-danger':'btn-green'} btn-sm" onclick="toggleAgent(${i})">${a.active?'Deactivate':'Activate'}</button>
+        </div>
+      </div>
+      <div class="ac-targets">
+        <div class="ac-target">
+          <div class="tv" style="color:var(--tn)">₹${fmt(a.target)}</div>
+          <div class="tl">Collection</div>
+        </div>
+        <div class="ac-target">
+          <div class="tv" style="color:var(--kl)">₹${fmt(a.target*SETTLE_MUL)}</div>
+          <div class="tl">Settlement</div>
+        </div>
+        <div class="ac-target">
+          <div class="tv" style="color:var(--ka)">₹${fmt(a.target*PTP_MUL)}</div>
+          <div class="tl">PTP</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleAgent(i){
+  AGENTS[i].active=!AGENTS[i].active;
+  saveAgents();
+  renderAgents();
+  showToast(AGENTS[i].active?'✅':'⚠️',AGENTS[i].name+' '+(AGENTS[i].active?'activated':'deactivated'));
+}
+
+function openAddAgent(){ document.getElementById('addAgentModal').classList.add('open'); }
+function addAgent(){
+  const name=document.getElementById('newName').value.trim();
+  const id=document.getElementById('newId').value.trim();
+  const region=document.getElementById('newRegion').value;
+  const supervisor=document.getElementById('newSupervisor').value;
+  const target=parseInt(document.getElementById('newTarget').value)||0;
+  if(!name||!region||!supervisor||!target){ showToast('❌','Fill all required fields'); return; }
+  AGENTS.push({name,id:id||'-',region,supervisor,target,active:true});
+  saveAgents();
+  closeModal('addAgentModal');
+  renderAgents();
+  document.getElementById('newName').value='';
+  document.getElementById('newId').value='';
+  document.getElementById('newTarget').value='';
+  showToast('✅','Agent '+name+' added!');
+}
+
+function editAgent(i){
+  const a=AGENTS[i];
+  document.getElementById('newName').value=a.name;
+  document.getElementById('newId').value=a.id;
+  document.getElementById('newRegion').value=a.region;
+  document.getElementById('newSupervisor').value=a.supervisor;
+  document.getElementById('newTarget').value=a.target;
+  document.querySelector('#addAgentModal .modal-title').textContent='EDIT AGENT';
+  document.querySelector('#addAgentModal .modal-footer .btn-primary').textContent='✓ Save Changes';
+  document.querySelector('#addAgentModal .modal-footer .btn-primary').onclick=()=>saveEditAgent(i);
+  document.getElementById('addAgentModal').classList.add('open');
+}
+function saveEditAgent(i){
+  AGENTS[i].name=document.getElementById('newName').value.trim();
+  AGENTS[i].id=document.getElementById('newId').value.trim()||'-';
+  AGENTS[i].region=document.getElementById('newRegion').value;
+  AGENTS[i].supervisor=document.getElementById('newSupervisor').value;
+  AGENTS[i].target=parseInt(document.getElementById('newTarget').value)||0;
+  saveAgents();
+  closeModal('addAgentModal');
+  renderAgents();
+  showToast('✅','Agent updated!');
+}
+
+function saveAgents(){ localStorage.setItem('lsa_agents',JSON.stringify(AGENTS)); }
+
+// ═══════════════════════════════════════════════════════════════
+// SET TARGETS
+// ═══════════════════════════════════════════════════════════════
+function renderTargets(){
+  document.getElementById('targetMonthLbl').textContent=now.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  document.getElementById('targetsTable').innerHTML=`<table>
+    <thead><tr><th>Agent</th><th>ID</th><th>Region</th><th>Supervisor</th><th>Collection Target (₹)</th><th>Settlement Target (₹)</th><th>PTP Target (₹)</th></tr></thead>
+    <tbody>${AGENTS.map((a,i)=>`<tr class="${a.active?'':''}">
+      <td style="font-weight:600">${a.name}${!a.active?' <span style="font-size:10px;color:var(--muted)">(inactive)</span>':''}</td>
+      <td><span style="font-family:\'Bebas Neue\',sans-serif;font-size:12px;color:var(--muted)">${a.id!=='-'?'#'+a.id:'—'}</span></td>
+      <td><span class="rg rg-${a.region}">${a.region}</span></td>
+      <td style="font-size:11px;color:var(--muted)">${a.supervisor}</td>
+      <td><input type="number" value="${a.target}" id="tgt-${i}" style="width:120px;border:1.5px solid var(--border);border-radius:7px;background:var(--surface2);color:var(--text);font-family:\'Plus Jakarta Sans\',sans-serif;font-size:13px;padding:6px 10px;outline:none;" oninput="updateTargetPreview(${i})"/></td>
+      <td style="color:var(--kl);font-family:\'Bebas Neue\',sans-serif" id="tset-${i}">₹${fmt(a.target*SETTLE_MUL)}</td>
+      <td style="color:var(--ka);font-family:\'Bebas Neue\',sans-serif" id="tptp-${i}">₹${fmt(a.target*PTP_MUL)}</td>
+    </tr>`).join('')}
+    <tr style="background:var(--surface2);border-top:1px solid var(--border2)">
+      <td colspan="4" style="font-weight:800">TOTAL (Active Agents)</td>
+      <td style="font-family:\'Bebas Neue\',sans-serif;font-size:14px;color:var(--tn)" id="tgt-total">₹${fmt(activeAgents().reduce((s,a)=>s+a.target,0))}</td>
+      <td style="font-family:\'Bebas Neue\',sans-serif;font-size:14px;color:var(--kl)" id="tset-total">₹${fmt(activeAgents().reduce((s,a)=>s+a.target*SETTLE_MUL,0))}</td>
+      <td style="font-family:\'Bebas Neue\',sans-serif;font-size:14px;color:var(--ka)" id="tptp-total">₹${fmt(activeAgents().reduce((s,a)=>s+a.target*PTP_MUL,0))}</td>
+    </tr>
+    </tbody></table>`;
+}
+
+function updateTargetPreview(i){
+  const v=parseInt(document.getElementById('tgt-'+i).value)||0;
+  document.getElementById('tset-'+i).textContent='₹'+fmt(v*SETTLE_MUL);
+  document.getElementById('tptp-'+i).textContent='₹'+fmt(v*PTP_MUL);
+  const totCol=AGENTS.reduce((s,a,j)=>s+(j===i?v:a.target),0);
+  document.getElementById('tgt-total').textContent='₹'+fmt(totCol);
+  document.getElementById('tset-total').textContent='₹'+fmt(totCol*SETTLE_MUL);
+  document.getElementById('tptp-total').textContent='₹'+fmt(totCol*PTP_MUL);
+}
+
+function saveAllTargets(){
+  AGENTS.forEach((a,i)=>{
+    const el=document.getElementById('tgt-'+i);
+    if(el) a.target=parseInt(el.value)||a.target;
+  });
+  saveAgents();
+  showToast('✅','All targets saved!');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// WORKING DAYS
+// ═══════════════════════════════════════════════════════════════
+function renderWorkdays(){
+  const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('wdMonthLabel').textContent=monthNames[thisMonth]+' '+thisYear;
+  buildCalendar();
+  updateWDStats();
+  document.getElementById('manualTotal').value=WD.total;
+  document.getElementById('manualElapsed').value=WD.elapsed;
+}
+
+function buildCalendar(){
+  const grid=document.getElementById('calGrid');
+  grid.innerHTML='';
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>{ const h=document.createElement('div'); h.className='cal-hdr'; h.textContent=d; grid.appendChild(h); });
+  const first=new Date(thisYear,thisMonth,1).getDay();
+  for(let i=0;i<first;i++){ const e=document.createElement('div'); e.className='cal-day empty'; grid.appendChild(e); }
+  for(let d=1;d<=daysInMonth;d++){
+    const dt=new Date(thisYear,thisMonth,d);
+    const isSun=dt.getDay()===0, isToday=d===now.getDate(), isHol=WD.holidays.includes(d);
+    const el=document.createElement('div');
+    el.className='cal-day'+(isSun?' sun':isHol?' hol':' wd')+(isToday?' today':'');
+    el.textContent=d;
+    if(!isSun) el.onclick=()=>toggleDay(d);
+    grid.appendChild(el);
+  }
+}
+
+function toggleDay(d){ const i=WD.holidays.indexOf(d); if(i>=0) WD.holidays.splice(i,1); else WD.holidays.push(d); recalcWD(); buildCalendar(); updateWDStats(); }
+function recalcWD(){ let t=0,e=0; for(let d=1;d<=daysInMonth;d++){ const dt=new Date(thisYear,thisMonth,d); if(dt.getDay()!==0&&!WD.holidays.includes(d)){ t++; if(d<=now.getDate())e++; } } WD.total=t; WD.elapsed=e; WD.remaining=t-e; document.getElementById('manualTotal').value=t; document.getElementById('manualElapsed').value=e; }
+function syncManual(){ WD.total=parseInt(document.getElementById('manualTotal').value)||0; WD.elapsed=parseInt(document.getElementById('manualElapsed').value)||0; WD.remaining=Math.max(0,WD.total-WD.elapsed); updateWDStats(); }
+function updateWDStats(){ document.getElementById('wdTotal').textContent=WD.total; document.getElementById('wdElapsed').textContent=WD.elapsed; document.getElementById('wdRemaining').textContent=WD.remaining; document.getElementById('wdHolidays').textContent=WD.holidays.length; }
+function saveWorkingDays(){ localStorage.setItem('lsa_wd_'+thisYear+'_'+thisMonth,JSON.stringify(WD)); showToast('✅','Working days saved! DRR/CRR updated.'); }
+
+// ═══════════════════════════════════════════════════════════════
+// MANAGE LOGINS
+// ═══════════════════════════════════════════════════════════════
+function renderLogins(){
+  const roles=[
+    {label:'Admin',key:'admin',value:CREDS.admin},
+    ...Object.entries(CREDS.supervisors).map(([k,v])=>({label:'Supervisor: '+k,key:'sup_'+k,value:v}))
+  ];
+  document.getElementById('loginsList').innerHTML=roles.map(r=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;margin-bottom:8px">
+      <span style="font-size:13px;font-weight:700;flex:1">${r.label}</span>
+      <input type="password" value="${r.value}" id="pw-${r.key}" style="flex:2;border:1.5px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;padding:7px 10px;outline:none"/>
+      <button class="btn btn-ghost btn-sm" onclick="showPass('pw-${r.key}',this)">👁</button>
+      <button class="btn btn-primary btn-sm" onclick="savePass('${r.key}')">Save</button>
+    </div>`).join('');
+}
+
+function showPass(id,btn){ const el=document.getElementById(id); el.type=el.type==='password'?'text':'password'; btn.textContent=el.type==='password'?'👁':'🙈'; }
+function savePass(key){
+  const el=document.getElementById('pw-'+key);
+  if(!el) return;
+  const val=el.value.trim();
+  if(!val){ showToast('❌','Password cannot be empty'); return; }
+  if(key==='admin') CREDS.admin=val;
+  else { const sup=key.replace('sup_',''); CREDS.supervisors[sup]=val; }
+  localStorage.setItem('lsa_creds',JSON.stringify(CREDS));
+  showToast('✅','Password updated!');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// COLLECTION & SETTLEMENT REPORTS
+// ═══════════════════════════════════════════════════════════════
+function renderCollection(){
+  const mtd=filterBySupervisor(mtdEntries()), tod=filterBySupervisor(todayEntries());
+  const totCol=colAmt(mtd), totTgt=filterBySupervisor(activeAgents()).reduce((s,a)=>s+a.target,0);
+  document.getElementById('colKPIs').innerHTML=[
+    kpi('💰','MTD Collection','₹'+fmt(totCol),'MTD','var(--tn)','rgba(99,102,241,0.1)'),
+    kpi('🎯','Target','₹'+fmt(totTgt),'Month','var(--muted)','rgba(148,163,184,0.08)'),
+    kpi('📊','Achievement',''+Math.round(totCol/totTgt*100)+'%','MTD',totCol/totTgt>=0.8?'var(--green)':totCol/totTgt>=0.5?'var(--orange)':'var(--red)','rgba(16,185,129,0.06)'),
+    kpi('🔄','DRR Needed','₹'+fmt(WD.remaining>0?Math.max(0,totTgt-totCol)/WD.remaining:0),'per day','var(--orange)','rgba(245,158,11,0.06)')
+  ].join('');
+  document.getElementById('colRegions').innerHTML=['TN','KL','KA'].map(r=>{
+    const ach=colAmt(filterBySupervisor(mtd.filter(e=>e.region===r))), tgt=regionTarget(r), pct=tgt>0?Math.round(ach/tgt*100):0;
+    return `<div class="card" style="margin-bottom:0"><div class="card-head" style="border-left:3px solid ${REGION_COLORS[r]};padding-left:12px"><span class="card-title" style="color:${REGION_COLORS[r]}">${r} — ${REGION_NAMES[r]}</span><span style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:${pctColor(pct)}">${pct}%</span></div><div class="card-body" style="padding:10px 12px"><div style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:${REGION_COLORS[r]}">₹${fmt(ach)}</div><div style="font-size:11px;color:var(--muted)">Target: ₹${fmt(tgt)} · Rem: ₹${fmt(Math.max(0,tgt-ach))}</div><div class="pct-bar-wrap" style="margin-top:6px"><div class="pct-bar-bg"><div class="pct-bar-fill" style="width:${Math.min(pct,100)}%;background:${pctColor(pct)}"></div></div></div></div></div>`;
+  }).join('');
+  document.getElementById('colTable').innerHTML=agentReportTable(mtd,'collection');
+}
+
+function renderSettlement(){
+  const mtd=filterBySupervisor(mtdEntries());
+  const totSet=setAmtFn(mtd), totTgt=filterBySupervisor(activeAgents()).reduce((s,a)=>s+a.target*SETTLE_MUL,0);
+  document.getElementById('setKPIs').innerHTML=[
+    kpi('🤝','MTD Settlement','₹'+fmt(totSet),'MTD','var(--kl)','rgba(16,185,129,0.08)'),
+    kpi('🎯','Settlement Target','₹'+fmt(totTgt),'5× Col','var(--muted)','rgba(148,163,184,0.08)'),
+    kpi('📊','Achievement',''+Math.round(totSet/totTgt*100)+'%','MTD',totSet/totTgt>=0.8?'var(--green)':totSet/totTgt>=0.5?'var(--orange)':'var(--red)','rgba(16,185,129,0.06)'),
+    kpi('🔄','DRR Needed','₹'+fmt(WD.remaining>0?Math.max(0,totTgt-totSet)/WD.remaining:0),'per day','var(--orange)','rgba(245,158,11,0.06)')
+  ].join('');
+  document.getElementById('setRegions').innerHTML=['TN','KL','KA'].map(r=>{
+    const ach=setAmtFn(filterBySupervisor(mtd.filter(e=>e.region===r))), tgt=regionTarget(r)*SETTLE_MUL, pct=tgt>0?Math.round(ach/tgt*100):0;
+    return `<div class="card" style="margin-bottom:0"><div class="card-head" style="border-left:3px solid ${REGION_COLORS[r]};padding-left:12px"><span class="card-title" style="color:${REGION_COLORS[r]}">${r} — ${REGION_NAMES[r]}</span><span style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:${pctColor(pct)}">${pct}%</span></div><div class="card-body" style="padding:10px 12px"><div style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:${REGION_COLORS[r]}">₹${fmt(ach)}</div><div style="font-size:11px;color:var(--muted)">Target: ₹${fmt(tgt)} · Rem: ₹${fmt(Math.max(0,tgt-ach))}</div><div class="pct-bar-wrap" style="margin-top:6px"><div class="pct-bar-bg"><div class="pct-bar-fill" style="width:${Math.min(pct,100)}%;background:${pctColor(pct)}"></div></div></div></div></div>`;
+  }).join('');
+  document.getElementById('setTable').innerHTML=agentReportTable(mtd,'settlement');
+}
+
+function agentReportTable(mtd, type){
+  const rows=filterBySupervisor(activeAgents()).map(a=>{
+    const re=mtd.filter(e=>e.agentName===a.name);
+    const ach=type==='collection'?colAmt(re):setAmtFn(re);
+    const tgt=type==='collection'?a.target:a.target*SETTLE_MUL;
+    const pct=tgt>0?Math.round(ach/tgt*100):0;
+    const rem=Math.max(0,tgt-ach);
+    const drr=WD.remaining>0?rem/WD.remaining:0;
+    const crr=WD.elapsed>0?ach/WD.elapsed:0;
+    return {...a,ach,tgt,pct,drr,crr,rem};
+  }).sort((a,b)=>b.ach-a.ach);
+  return `<table><thead><tr><th>#</th><th>Agent</th><th>ID</th><th>Region</th><th class="r">Target</th><th class="r">MTD</th><th class="r">%</th><th style="min-width:100px">Progress</th><th class="r">Remaining</th><th class="r">DRR</th><th class="r">CRR</th><th>Status</th></tr></thead>
+    <tbody>${rows.map((r,i)=>`<tr>
+      <td style="color:var(--muted2);font-size:11px">${i+1}</td>
+      <td style="font-weight:700">${r.name}</td>
+      <td><span style="font-family:'Bebas Neue',sans-serif;font-size:11px;color:var(--muted)">${r.id!=='-'?'#'+r.id:'—'}</span></td>
+      <td><span class="rg rg-${r.region}">${r.region}</span></td>
+      <td class="r" style="color:var(--muted)">₹${fmt(r.tgt)}</td>
+      <td class="r" style="color:${REGION_COLORS[r.region]}">₹${fmt(r.ach)}</td>
+      <td class="r" style="color:${pctColor(r.pct)};font-size:16px">${r.pct}%</td>
+      <td><div class="pct-bar-wrap"><div class="pct-bar-bg"><div class="pct-bar-fill" style="width:${Math.min(r.pct,100)}%;background:${pctColor(r.pct)}"></div></div></div></td>
+      <td class="r" style="color:var(--red)">₹${fmt(r.rem)}</td>
+      <td class="r" style="color:var(--orange);font-size:11px">₹${fmt(r.drr)}</td>
+      <td class="r" style="color:var(--green);font-size:11px">₹${fmt(r.crr)}</td>
+      <td style="font-size:11px;font-weight:700;color:${r.crr>=r.drr?'var(--green)':'var(--red)'}">${r.crr>=r.drr?'✅ On Track':'⚠️ Behind'}</td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ALL ENTRIES
+// ═══════════════════════════════════════════════════════════════
+function renderEntries(){
+  const r=document.getElementById('entriesFilter').value;
+  let data=filterBySupervisor(allEntries);
+  if(r) data=data.filter(e=>e.region===r);
+  data.sort((a,b)=>new Date(b.timestamp||0)-new Date(a.timestamp||0));
+  document.getElementById('entriesCount').textContent=data.length+' entries';
+  document.getElementById('entriesTable').innerHTML=entryTableHTML(data.slice(0,100));
+}
+
+function dlEntries(){
+  const r=document.getElementById('entriesFilter').value;
+  let data=filterBySupervisor(allEntries);
+  if(r) data=data.filter(e=>e.region===r);
+  const hdrs=['"Date"','"Col Date"','"Region"','"Agent"','"Emp ID"','"Supervisor"','"Customer"','"Contract"','"Type"','"Amount"','"Pay Status"','"Settlement"','"PTP Amt"','"PTP Date"','"PTP Status"','"Remarks"'];
+  const rows=data.map(e=>{
+    const key=ptpKey(e), upd=PTP_UPDATES[key];
+    const amt=e.entryType==='Collection'?num(e.ftdAmount):num(e.settleAmount);
+    return [e.date,e.collectionDate||'',e.region,e.agentName,e.empId||'',e.supervisor||'',e.customerName,e.contractId,e.entryType,amt,e.payStatus||'',e.settleAmount||'',e.ptpAmount||'',e.ptpDate||'',upd?upd.status:'',e.remarks||''].map(v=>'"'+(v+'').replace(/"/g,'""')+'"').join(',');
+  });
+  const csv=hdrs.join(',')+'\n'+rows.join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='LSA_entries_'+todayStr.replace(/\//g,'-')+'.csv';a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════
+function parseD(s){ if(!s)return null; const p=s.toString().split('/'); return p.length===3?new Date(p[2],p[1]-1,p[0]):null; }
+function num(v){ return isNaN(parseFloat(v))?0:parseFloat(v); }
+function fmt(n){
+  if(n>=10000000) return (n/10000000).toFixed(2)+' Cr';
+  if(n>=100000)   return (n/100000).toFixed(2)+' L';
+  if(n>=1000)     return (n/1000).toFixed(1)+'K';
+  return Math.round(n).toLocaleString('en-IN');
+}
+function pctColor(p){ return p>=80?'var(--green)':p>=50?'var(--orange)':'var(--red)'; }
+
+function kpi(ico,lbl,val,tag,color,bg){
+  return `<div class="kpi"><div class="kpi-stripe" style="background:${color}"></div>
+    <div class="kpi-top"><span style="font-size:18px">${ico}</span><span class="kpi-tag" style="background:${bg};color:${color}">${tag}</span></div>
+    <div class="kpi-val" style="color:${color}">${val}</div><div class="kpi-lbl">${lbl}</div></div>`;
+}
+
+function entryTableHTML(data){
+  if(!data||!data.length) return '<div style="text-align:center;padding:40px;color:var(--muted)">No entries</div>';
+  return `<table><thead><tr>
+    <th>Date</th><th>Region</th><th>Agent</th><th>Customer</th><th>Contract</th>
+    <th>Type</th><th>Pay Status</th><th class="r">Amount</th><th class="r">PTP Amt</th><th>PTP Date</th><th>PTP Status</th>
+  </tr></thead><tbody>${data.map(e=>{
+    const amt=e.entryType==='Collection'?num(e.ftdAmount):num(e.settleAmount);
+    const key=ptpKey(e), upd=PTP_UPDATES[key];
+    const ptpStatusHTML=upd?`<span class="status-badge sb-${upd.status}">${upd.status}${upd.postponeDate?'→'+upd.postponeDate:''}</span>`:`${e.ptpDate?'<span class="status-badge sb-pending">Pending</span>':'—'}`;
+    return `<tr>
+      <td style="font-size:11px;color:var(--muted)">${e.date||'—'}</td>
+      <td><span class="rg rg-${e.region}">${e.region||'—'}</span></td>
+      <td style="font-weight:600;font-size:12px">${e.agentName}</td>
+      <td style="font-size:12px">${e.customerName}</td>
+      <td style="font-size:10px;color:var(--muted2)">${e.contractId}</td>
+      <td><span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:${e.entryType==='Collection'?'rgba(99,102,241,0.15)':'rgba(16,185,129,0.1)'};color:${e.entryType==='Collection'?'var(--tn)':'var(--kl)'}">${e.entryType}</span></td>
+      <td><span class="status-badge ${e.payStatus==='Completely Paid'?'sb-paid':e.payStatus==='Partially Paid'?'sb-partial':''}">${e.payStatus||'—'}</span></td>
+      <td class="r" style="color:var(--tn)">₹${fmt(amt)}</td>
+      <td class="r">${e.ptpAmount?'₹'+fmt(num(e.ptpAmount)):'—'}</td>
+      <td style="font-size:11px;color:var(--muted)">${e.ptpDate||'—'}</td>
+      <td>${ptpStatusHTML}</td>
+    </tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function showToast(icon,msg){ const t=document.getElementById('toast'); document.getElementById('toastIcon').textContent=icon; document.getElementById('toastMsg').textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3000); }
+
+// ═══════════════════════════════════════════════════════════════
+// DEMO DATA
+// ═══════════════════════════════════════════════════════════════
+function demoData(){
+  const raw=localStorage.getItem('lsa_entries');
+  if(raw) return JSON.parse(raw);
+  const entries=[], ps=['Completely Paid','Completely Paid','Completely Paid','Partially Paid'];
+  for(let d=0;d<now.getDate();d++){
+    const dt=new Date(thisYear,thisMonth,d+1);
+    const ds=dt.toLocaleDateString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric'});
+    AGENTS.filter(a=>a.active).forEach(emp=>{
+      if(Math.random()>0.5) return;
+      const isSett=Math.random()<0.25;
+      const base=Math.floor(emp.target/26*1.2);
+      const amt=Math.floor(Math.random()*base)+2000;
+      const ptpDate=new Date(dt.getTime()+86400000*(Math.floor(Math.random()*7)+1)).toISOString().split('T')[0];
+      entries.push({
+        timestamp:new Date(dt.getTime()+Math.random()*28800000).toISOString(),
+        date:ds,collectionDate:ds,month:dt.toLocaleDateString('en-IN',{month:'short',year:'numeric'}),
+        region:emp.region,agentName:emp.name,empId:emp.id,supervisor:emp.supervisor,
+        customerName:'Customer '+(Math.floor(Math.random()*9000)+1000),
+        contractId:'CID-'+(Math.floor(Math.random()*90000)+10000),
+        entryType:isSett?'Settlement':'Collection',
+        ftdAmount:isSett?'':amt,payStatus:isSett?'':ps[Math.floor(Math.random()*ps.length)],
+        settleAmount:isSett?Math.floor(amt*4.8):'',
+        ptpAmount:isSett?Math.floor(amt*2.8):'',
+        ptpDate:isSett?ptpDate:'',remarks:''
+      });
+    });
+  }
+  return entries;
+}
+
+// Keyboard shortcut: Enter to login
+document.getElementById('adminPass').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+document.getElementById('supPass').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>
